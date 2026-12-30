@@ -72,6 +72,20 @@ class OrderBook:
             return None
         return ask - bid
 
+    def trim(self, depth: int) -> None:
+        """
+        Only keep the best prices on each side.
+
+        Args:
+            depth: how many prices to keep per side
+
+        Returns: None
+        """
+        for price in sorted(self.bids, reverse=True)[depth:]:
+            del self.bids[price]
+        for price in sorted(self.asks)[depth:]:
+            del self.asks[price]
+
 
 def main() -> None:
     """
