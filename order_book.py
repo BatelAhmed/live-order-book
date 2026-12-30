@@ -40,6 +40,38 @@ class OrderBook:
         else:
             book[price] = qty
 
+    def best_bid(self) -> float | None:
+        """
+        Get the highest price someone will buy at.
+
+        Returns: the highest bid price, or None if there are no bids
+        """
+        if not self.bids:
+            return None
+        return max(self.bids)
+
+    def best_ask(self) -> float | None:
+        """
+        Get the lowest price someone will sell at.
+
+        Returns: the lowest ask price, or None if there are no asks
+        """
+        if not self.asks:
+            return None
+        return min(self.asks)
+    
+    def spread(self) -> float | None:
+        """
+        Get the gap between the best ask and best bid.
+
+        Returns: best ask minus best bid, or None if a side is empty
+        """
+        bid = self.best_bid()
+        ask = self.best_ask()
+        if bid is None or ask is None:
+            return None
+        return ask - bid
+
 
 def main() -> None:
     """
@@ -54,6 +86,7 @@ def main() -> None:
     book.update(Side.ASK, 102.0, 0)
     print(book.bids)
     print(book.asks)
+    
 
 
 if __name__ == "__main__":
