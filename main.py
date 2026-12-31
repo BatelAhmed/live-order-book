@@ -22,8 +22,6 @@ def apply_changes(book: OrderBook, data: dict) -> None:
         book.update(Side.ASK, level["price"], level["qty"])
     book.trim(DEPTH)
 
-
-
 def show(book: OrderBook) -> None:
     """
     Print the top prices on each side as a table.
@@ -44,7 +42,6 @@ def show(book: OrderBook) -> None:
         print(f"{i:>2} {bid[1]:>12.8f} {bid[0]:>10.1f}   {ask[0]:>10.1f} {ask[1]:>12.8f}")
     print(f"spread {book.spread():.2f}")
 
-
 def main() -> None:
     """
     Connect to Kraken and print the best prices as they change.
@@ -52,6 +49,8 @@ def main() -> None:
     Returns: None
     """
     book = OrderBook()
+    good = 0
+    bad = 0
     with connect(URL) as ws:
         request = {
             "method": "subscribe",
@@ -64,9 +63,14 @@ def main() -> None:
             # skip heartbeats and status messages
             if msg.get("channel") != "book":
                 continue
-            apply_changes(book, msg["data"][0])
+            data = msg["data"][0]
+            apply_changes(book, data)
+            if book.checksum() == data["checksum"]:
+                good += 1
+            else:
+                bad += 1
             show(book)
-
+            print(f"checksums: {good} good, {bad} bad")
 
 if __name__ == "__main__":
     try:

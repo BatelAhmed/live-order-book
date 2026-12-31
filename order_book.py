@@ -1,11 +1,23 @@
 from enum import Enum
+from zlib import crc32
 
+def digits(number: float, places: int) -> str:
+    """
+    Turn a number into just its digits, like 0.05 to "5000000".
+
+    Args:
+        number: the price or quantity
+        places: how many decimal places to use
+
+    Returns: the digits with no dot and no zeros in front
+    """
+    text = f"{number:.{places}f}"
+    return text.replace(".", "").lstrip("0")
 
 class Side(Enum):
     """Which side of the book a price is on."""
     BID = "bid"
     ASK = "ask"
-
 
 class OrderBook:
     """Keeps track of the current bids and asks."""
@@ -86,6 +98,18 @@ class OrderBook:
         for price in sorted(self.asks)[depth:]:
             del self.asks[price]
 
+    def checksum(self) -> int:
+        """
+        Turn the top 10 asks and bids into one number to compare with Kraken.
+
+        Returns: the crc32 checksum of the book
+        """
+        text = ""
+        for price in sorted(self.asks)[:10]:
+            text += digits(price, 1) + digits(self.asks[price], 8)
+        for price in sorted(self.bids, reverse=True)[:10]:
+            text += digits(price, 1) + digits(self.bids[price], 8)
+        return crc32(text.encode())
 
 def main() -> None:
     """
@@ -100,8 +124,6 @@ def main() -> None:
     book.update(Side.ASK, 102.0, 0)
     print(book.bids)
     print(book.asks)
-    
-
 
 if __name__ == "__main__":
     main()
