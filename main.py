@@ -82,7 +82,6 @@ def main() -> None:
 
         print(f"reconnecting in {WAIT} seconds")
         time.sleep(WAIT)
-        print(f"checksums: {good} good, {bad} bad")
 
 if __name__ == "__main__":
     try:
