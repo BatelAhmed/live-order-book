@@ -1,10 +1,12 @@
 import json
+import time
+from websockets.exceptions import WebSocketException
 from websockets.sync.client import connect
 from order_book import OrderBook, Side
 
 URL = "wss://ws.kraken.com/v2"
 DEPTH = 10
-
+WAIT = 3
 
 def apply_changes(book: OrderBook, data: dict) -> None:
     """
@@ -44,33 +46,43 @@ def show(book: OrderBook) -> None:
 
 def main() -> None:
     """
-    Connect to Kraken and print the best prices as they change.
+    Connect to Kraken and print the book, and reconnect if it drops.
 
     Returns: None
     """
-    book = OrderBook()
     good = 0
     bad = 0
-    with connect(URL) as ws:
-        request = {
-            "method": "subscribe",
-            "params": {"channel": "book", "symbol": ["BTC/USD"], "depth": DEPTH},
-        }
-        ws.send(json.dumps(request))
+    request = {
+        "method": "subscribe",
+        "params": {"channel": "book", "symbol": ["BTC/USD"], "depth": DEPTH},
+    }
+    while True:
+        # start with an empty book, kraken sends the full one when we connect
+        book = OrderBook()
+        try:
+            with connect(URL) as ws:
+                ws.send(json.dumps(request))
 
-        for raw in ws:
-            msg = json.loads(raw)
-            # skip heartbeats and status messages
-            if msg.get("channel") != "book":
-                continue
-            data = msg["data"][0]
-            apply_changes(book, data)
-            if book.checksum() == data["checksum"]:
-                good += 1
-            else:
-                bad += 1
-            show(book)
-            print(f"checksums: {good} good, {bad} bad")
+                for raw in ws:
+                    msg = json.loads(raw)
+                    # skip heartbeats and status messages
+                    if msg.get("channel") != "book":
+                        continue
+                    data = msg["data"][0]
+                    apply_changes(book, data)
+                    if book.checksum() != data["checksum"]:
+                        # book is wrong, so reconnect and get a new one
+                        bad += 1
+                        break
+                    good += 1
+                    show(book)
+                    print(f"checksums: {good} good, {bad} bad")
+        except (WebSocketException, OSError):
+            print("lost connection")
+
+        print(f"reconnecting in {WAIT} seconds")
+        time.sleep(WAIT)
+        print(f"checksums: {good} good, {bad} bad")
 
 if __name__ == "__main__":
     try:

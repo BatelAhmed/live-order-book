@@ -39,6 +39,4 @@ python test_order_book.py
 ```
 
 ## not done yet
-
-- reconnect if the connection drops
 - other coins (the checksum is set up for BTC/USD decimals right now)
