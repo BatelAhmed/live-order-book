@@ -23,6 +23,28 @@ def apply_changes(book: OrderBook, data: dict) -> None:
     book.trim(DEPTH)
 
 
+
+def show(book: OrderBook) -> None:
+    """
+    Print the top prices on each side as a table.
+
+    Args:
+        book: the order book to print
+
+    Returns: None
+    """
+    bids = sorted(book.bids.items(), reverse=True)
+    asks = sorted(book.asks.items())
+
+    # clears the terminal so the table updates in place
+    print("\033[H\033[J", end="")
+    print("BTC/USD")
+    print(f"{'#':>2} {'bid qty':>12} {'bid':>10}   {'ask':>10} {'ask qty':>12}")
+    for i, (bid, ask) in enumerate(zip(bids, asks), start=1):
+        print(f"{i:>2} {bid[1]:>12.8f} {bid[0]:>10.1f}   {ask[0]:>10.1f} {ask[1]:>12.8f}")
+    print(f"spread {book.spread():.2f}")
+
+
 def main() -> None:
     """
     Connect to Kraken and print the best prices as they change.
@@ -43,8 +65,11 @@ def main() -> None:
             if msg.get("channel") != "book":
                 continue
             apply_changes(book, msg["data"][0])
-            print(f"bid {book.best_bid()}  ask {book.best_ask()}  spread {book.spread():.2f}")
+            show(book)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("stopped")
